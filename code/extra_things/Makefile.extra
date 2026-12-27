@@ -1,0 +1,27 @@
+# Build the EXTENDED implementation (reliable_extra.c) as a separate binary.
+# The graded build is unchanged:  make            -> ./reliable
+# Extended build:                 make -f Makefile.extra        -> ./reliable_extra
+# AddressSanitizer build:         make -f Makefile.extra asan   -> ./reliable_asan
+
+LIBRT = `test -f /usr/lib/librt.a && printf -- -lrt`
+
+CC = gcc
+CFLAGS = -g -Wall
+
+all: reliable_extra
+
+reliable_extra.o: reliable_extra.c rlib.h
+	$(CC) $(CFLAGS) -c reliable_extra.c
+
+rlib.o: rlib.c rlib.h
+	$(CC) $(CFLAGS) -c rlib.c
+
+reliable_extra: reliable_extra.o rlib.o
+	$(CC) $(CFLAGS) -o $@ reliable_extra.o rlib.o $(LIBRT)
+
+asan: reliable_extra.c rlib.c rlib.h
+	$(CC) -g -Wall -fsanitize=address -fno-omit-frame-pointer \
+	    -o reliable_asan reliable_extra.c rlib.c $(LIBRT)
+
+clean:
+	rm -f reliable_extra reliable_extra.o reliable_asan
